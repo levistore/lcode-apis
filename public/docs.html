@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Documentation & Playground - Lcode Apis</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .docs-container {
+            display: grid;
+            grid-template-columns: 280px 1fr 380px;
+            min-height: calc(100vh - 70px);
+            background: var(--bg);
+        }
+        
+        /* Left Column (Sidebar) */
+        .sidebar {
+            background: var(--card);
+            border-right: 1px solid var(--border);
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            max-height: calc(100vh - 70px);
+            overflow-y: auto;
+        }
+        .search-box {
+            width: 100%;
+            padding: 0.6rem;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 0.375rem;
+            font-size: 0.9rem;
+        }
+        .search-box:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+        .filter-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.25rem;
+        }
+        .category-pill {
+            background: transparent;
+            color: var(--text-muted);
+            border: none;
+            padding: 0.5rem 0.75rem;
+            text-align: left;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .category-pill.active, .category-pill:hover {
+            background: var(--bg);
+            color: var(--primary);
+        }
+        .endpoint-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.5rem 0.75rem;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: background 0.2s;
+            margin-bottom: 0.25rem;
+        }
+        .endpoint-item:hover, .endpoint-item.active {
+            background: var(--bg);
+        }
+        .endpoint-item-left {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            overflow: hidden;
+        }
+        .endpoint-path {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.8rem;
+        }
+        .method-badge {
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 0.15rem 0.35rem;
+            border-radius: 0.25rem;
+            text-transform: uppercase;
+        }
+        .method-get { background: rgba(16, 185, 129, 0.1); color: var(--success); }
+        .method-post { background: rgba(79, 70, 229, 0.1); color: var(--primary); }
+        .method-put { background: rgba(245, 158, 11, 0.1); color: #F59E0B; }
+        .method-delete { background: rgba(239, 68, 68, 0.1); color: var(--danger); }
+        
+        .fav-star {
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: color 0.2s;
+            background: transparent;
+            border: none;
+            padding: 0;
+        }
+        .fav-star.active {
+            color: #F59E0B;
+        }
+
+        /* Middle Column (Content) */
+        .content-column {
+            padding: 2rem;
+            overflow-y: auto;
+            max-height: calc(100vh - 70px);
+        }
+        .param-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+        .param-table th, .param-table td {
+            padding: 0.75rem;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.9rem;
+        }
+        
+        /* Right Column (Playground) */
+        .playground-column {
+            background: var(--card);
+            border-left: 1px solid var(--border);
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            max-height: calc(100vh - 70px);
+            overflow-y: auto;
+        }
+        .code-box {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 0.375rem;
+            padding: 1rem;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.8rem;
+            overflow-x: auto;
+            white-space: pre;
+            color: #38BDF8;
+        }
+        .tab-nav {
+            display: flex;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 0.5rem;
+        }
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            font-size: 0.85rem;
+            border-bottom: 2px solid transparent;
+        }
+        .tab-btn.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+        .response-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="/" style="text-decoration: none;"><h1>Lcode Apis</h1></a>
+        <nav>
+            <a href="/">Home</a>
+            <a href="/docs" style="color: var(--primary);">Docs</a>
+            
+            <!-- Auth Nav -->
+            <a href="/login" class="guest-only">Login</a>
+            <a href="/register" class="guest-only btn">Register</a>
+            <a href="/dashboard" class="auth-only" style="display: none;">Dashboard</a>
+            <a href="#" id="logoutBtn" class="auth-only" style="display: none;">Logout</a>
+        </nav>
+    </header>
+
+    <div class="docs-container">
+        <!-- LEFT SIDEBAR -->
+        <aside class="sidebar">
+            <input type="text" id="searchBar" class="search-box" placeholder="Search endpoints...">
+            
+            <div class="filter-group">
+                <span class="filter-label">Categories</span>
+                <button class="category-pill active" onclick="filterCategory('all')">All Categories</button>
+                <div id="categoriesList" style="display: flex; flex-direction: column; gap: 0.25rem;"></div>
+            </div>
+
+            <div class="filter-group">
+                <span class="filter-label">Favorites</span>
+                <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; cursor: pointer; color: var(--text-muted);">
+                    <input type="checkbox" id="favFilter" onchange="toggleFavFilter()"> Show Starred Only
+                </label>
+            </div>
+
+            <div class="filter-group">
+                <span class="filter-label">Endpoints</span>
+                <div id="endpointsList"></div>
+            </div>
+        </aside>
+
+        <!-- MIDDLE COLUMN -->
+        <main class="content-column">
+            <div id="endpointDetailView" style="display: none;">
+                <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+                    <span id="detailMethod" class="method-badge">GET</span>
+                    <h2 id="detailPath" style="font-family: 'Fira Code', monospace; font-size: 1.25rem;">/api/hello</h2>
+                </div>
+                <h1 id="detailName" style="font-size: 1.8rem; margin-bottom: 0.5rem;">Hello Tester</h1>
+                <p id="detailCategory" style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem;"></p>
+
+                <div style="margin-bottom: 2rem;">
+                    <h3 style="margin-bottom: 0.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0.25rem;">Description</h3>
+                    <p id="detailDescription" style="color: var(--text-muted); line-height: 1.6;"></p>
+                </div>
+
+                <div style="margin-bottom: 2rem;">
+                    <h3 style="margin-bottom: 0.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0.25rem;">Request Parameters</h3>
+                    <table class="param-table">
+                        <thead>
+                            <tr>
+                                <th>Parameter</th>
+                                <th>Type</th>
+                                <th>Location</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody id="paramsTableBody"></tbody>
+                    </table>
+                </div>
+
+                <!-- Request History -->
+                <div>
+                    <h3 style="margin-bottom: 0.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0.25rem;">Your Request History</h3>
+                    <div id="historyPlaceholder" style="color: var(--text-muted); font-size: 0.9rem; padding: 1rem 0;"></div>
+                    <table class="param-table" id="historyTable" style="display: none;">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>IP</th>
+                                <th>Status</th>
+                                <th>Latency</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+            <div id="noEndpointSelected" class="hero" style="padding-top: 6rem;">
+                <h2>Explore the API catalog</h2>
+                <p>Select an endpoint from the sidebar to view details, copy code snippets, and execute tests.</p>
+            </div>
+        </main>
+
+        <!-- RIGHT COLUMN -->
+        <aside class="playground-column">
+            <div>
+                <h3 style="margin-bottom: 0.75rem;">Code Snippet</h3>
+                <div class="tab-nav">
+                    <button class="tab-btn active" onclick="switchSnippetTab('curl')">cURL</button>
+                    <button class="tab-btn" onclick="switchSnippetTab('js')">JavaScript</button>
+                    <button class="tab-btn" onclick="switchSnippetTab('python')">Python</button>
+                </div>
+                <div id="codeSnippet" class="code-box"></div>
+                <button class="btn" style="width: 100%; margin-top: 0.5rem; padding: 0.4rem;" onclick="copyCode()">Copy Code</button>
+            </div>
+
+            <div style="border-top: 1px solid var(--border); padding-top: 1.5rem;">
+                <h3 style="margin-bottom: 0.75rem;">Playground Tester</h3>
+                
+                <div class="form-group" style="margin-bottom: 1rem;">
+                    <label style="font-size: 0.8rem;">API Key Selector</label>
+                    <select id="keySelect" class="form-control" onchange="onKeySelectChange()" style="padding: 0.5rem; font-size: 0.85rem; margin-bottom: 0.5rem;">
+                        <option value="">-- Manual API Key Input --</option>
+                    </select>
+                    <input type="text" id="manualApiKey" class="form-control" placeholder="Enter API Key (lc_...)" style="padding: 0.5rem; font-size: 0.85rem;">
+                </div>
+
+                <div id="dynamicInputs" style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1rem;"></div>
+
+                <button class="btn" id="sendBtn" style="width: 100%;" onclick="sendTestRequest()">Send Request</button>
+            </div>
+
+            <div style="border-top: 1px solid var(--border); padding-top: 1.5rem; flex: 1; display: flex; flex-direction: column;">
+                <h3 style="margin-bottom: 0.75rem;">Response Output</h3>
+                <div class="response-meta">
+                    <div>Status: <span id="resStatus" class="badge" style="padding: 0.2rem 0.4rem;">-</span></div>
+                    <div>Latency: <span id="resLatency">-</span></div>
+                </div>
+                <pre id="resBody" class="code-box" style="flex: 1; min-height: 150px; margin: 0; color: #E0F2FE; font-size: 0.75rem; background: #020617; max-height: 250px; overflow-y: auto;"></pre>
+            </div>
+        </aside>
+    </div>
+
+    <!-- SPECS / METADATA CONFIG FOR DOCUMENTATION -->
+    <script>
+        // Endpoint Specs to enhance the DB endpoints catalog with query inputs/descriptions/headers
+        const docsSpecs = {
+            "/api/test/hello": {
+                name: "Hello Tester API",
+                description: "A demonstration endpoint to verify API key validation. Simply returns a welcome message back with query details.",
+                params: [
+                    { name: "x-api-key", type: "string", location: "header", description: "Your generated API Key (required)" },
+                    { name: "name", type: "string", location: "query", description: "Name to greet in response (optional)" }
+                ]
+            },
+            "/api/auth/register": {
+                name: "User Registration",
+                description: "Registers a new user account with Lcode Apis. Returns access token, refresh token, and account metadata.",
+                params: [
+                    { name: "username", type: "string", location: "body", description: "Username (3-30 chars, required)" },
+                    { name: "email", type: "string", location: "body", description: "Valid email address (required)" },
+                    { name: "password", type: "string", location: "body", description: "Security password (min 6 chars, required)" }
+                ]
+            },
+            "/api/auth/login": {
+                name: "User Login",
+                description: "Authenticates an existing user and returns access/refresh JWT tokens.",
+                params: [
+                    { name: "email", type: "string", location: "body", description: "User email address (required)" },
+                    { name: "password", type: "string", location: "body", description: "User password (required)" }
+                ]
+            }
+        };
+    </script>
+
+    <script src="/js/main.js"></script>
+    <script>
+        let allEndpoints = [];
+        let categories = [];
+        let selectedEndpoint = null;
+        let selectedSnippetTab = 'curl';
+        let userApiKeys = [];
+        let favorites = JSON.parse(localStorage.getItem('fav_endpoints') || '[]');
+
+        async function loadDocsData() {
+            try {
+                const [catRes, endRes] = await Promise.all([
+                    fetch('/api/categories').then(r => r.json()),
+                    fetch('/api/endpoints').then(r => r.json())
+                ]);
+
+                if (catRes.success) {
+                    categories = catRes.data;
+                    renderCategories();
+                }
+                
+                // Add test endpoint manually to list so it is always present for testing!
+                let remoteEndpoints = [];
+                if (endRes.success) {
+                    remoteEndpoints = endRes.data;
+                }
+                
+                allEndpoints = [
+                    {
+                        id: "test-hello",
+                        name: "Hello Tester API",
+                        path: "/api/test/hello",
+                        method: "GET",
+                        isActive: true,
+                        category: { name: "Testing & Demos" },
+                        categoryId: "testing-demos"
+                    },
+                    ...remoteEndpoints
+                ];
+
+                renderEndpoints();
+                checkUserAuthKeys();
+            } catch (err) { console.error('Failed to load docs:', err); }
+        }
+
+        // Prefill keys if user is logged in
+        async function checkUserAuthKeys() {
+            const token = localStorage.getItem('token');
+            if (token) {
+                try {
+                    const res = await api.request('/api/keys');
+                    if (res.success && res.data.length > 0) {
+                        userApiKeys = res.data.filter(k => k.isActive);
+                        const select = document.getElementById('keySelect');
+                        userApiKeys.forEach(k => {
+                            select.innerHTML += `<option value="${k.key}">${k.key.substring(0,10)}... (Active)</option>`;
+                        });
+                        // Select the first active key
+                        select.selectedIndex = 1;
+                        onKeySelectChange();
+                    }
+                } catch (e) {}
+            }
+        }
+
+        function onKeySelectChange() {
+            const select = document.getElementById('keySelect');
+            const manualInput = document.getElementById('manualApiKey');
+            if (select.value) {
+                manualInput.value = select.value;
+                manualInput.style.display = 'none';
+            } else {
+                manualInput.value = '';
+                manualInput.style.display = 'block';
+            }
+            updateCodeSnippet();
+        }
+
+        function renderCategories() {
+            const list = document.getElementById('categoriesList');
+            list.innerHTML = categories.map(c => `
+                <button class="category-pill" onclick="filterCategory('${c.id}')">${c.name}</button>
+            `).join('');
+        }
+
+        let activeCategoryFilter = 'all';
+        function filterCategory(catId) {
+            activeCategoryFilter = catId;
+            document.querySelectorAll('.category-pill').forEach(pill => {
+                if (pill.getAttribute('onclick').includes(`'${catId}'`)) {
+                    pill.classList.add('active');
+                } else {
+                    pill.classList.remove('active');
+                }
+            });
+            renderEndpoints();
+        }
+
+        function toggleFavFilter() {
+            renderEndpoints();
+        }
+
+        function toggleFavorite(endpointPath, event) {
+            event.stopPropagation();
+            const idx = favorites.indexOf(endpointPath);
+            if (idx > -1) {
+                favorites.splice(idx, 1);
+            } else {
+                favorites.push(endpointPath);
+            }
+            localStorage.setItem('fav_endpoints', JSON.stringify(favorites));
+            renderEndpoints();
+            
+            // update detail star if currently selected
+            if (selectedEndpoint && selectedEndpoint.path === endpointPath) {
+                const btn = document.getElementById(`fav-btn-${selectedEndpoint.id}`);
+                if (btn) btn.classList.toggle('active');
+            }
+        }
+
+        function renderEndpoints() {
+            const list = document.getElementById('endpointsList');
+            const searchVal = document.getElementById('searchBar').value.toLowerCase();
+            const showFavsOnly = document.getElementById('favFilter').checked;
+
+            let filtered = allEndpoints;
+
+            // Search Filter
+            if (searchVal) {
+                filtered = filtered.filter(e => e.name.toLowerCase().includes(searchVal) || e.path.toLowerCase().includes(searchVal));
+            }
+
+            // Category Filter
+            if (activeCategoryFilter !== 'all') {
+                filtered = filtered.filter(e => e.categoryId === activeCategoryFilter);
+            }
+
+            // Favorites Filter
+            if (showFavsOnly) {
+                filtered = filtered.filter(e => favorites.includes(e.path));
+            }
+
+            if (filtered.length === 0) {
+                list.innerHTML = '<span style="font-size: 0.85rem; color: var(--text-muted); padding: 0.5rem 0.75rem; display: block;">No endpoints found</span>';
+                return;
+            }
+
+            list.innerHTML = filtered.map(e => {
+                const isFav = favorites.includes(e.path);
+                const activeClass = selectedEndpoint && selectedEndpoint.id === e.id ? 'active' : '';
+                const starClass = isFav ? 'active' : '';
+                const methodClass = `method-${e.method.toLowerCase()}`;
+                
+                return `
+                    <div class="endpoint-item ${activeClass}" onclick="selectEndpoint('${e.id}')">
+                        <div class="endpoint-item-left">
+                            <span class="method-badge ${methodClass}">${e.method}</span>
+                            <span class="endpoint-path" title="${e.path}">${e.path}</span>
+                        </div>
+                        <button class="fav-star ${starClass}" onclick="toggleFavorite('${e.path}', event)">★</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function selectEndpoint(id) {
+            selectedEndpoint = allEndpoints.find(e => e.id === id);
+            
+            document.getElementById('noEndpointSelected').style.display = 'none';
+            document.getElementById('endpointDetailView').style.display = 'block';
+
+            // Set Details
+            const spec = docsSpecs[selectedEndpoint.path] || {};
+            document.getElementById('detailName').innerText = spec.name || selectedEndpoint.name;
+            document.getElementById('detailMethod').innerText = selectedEndpoint.method;
+            document.getElementById('detailMethod').className = `method-badge method-${selectedEndpoint.method.toLowerCase()}`;
+            document.getElementById('detailPath').innerText = selectedEndpoint.path;
+            document.getElementById('detailCategory').innerText = `Category: ${selectedEndpoint.category ? selectedEndpoint.category.name : 'Unassigned'}`;
+            document.getElementById('detailDescription').innerText = spec.description || "No description provided for this endpoint.";
+
+            // Dynamic Params Table
+            const params = spec.params || [
+                { name: "x-api-key", type: "string", location: "header", description: "Authorization API Key (if required)" }
+            ];
+            
+            const tbody = document.getElementById('paramsTableBody');
+            tbody.innerHTML = params.map(p => `
+                <tr>
+                    <td><code>${p.name}</code></td>
+                    <td><span class="badge" style="background: var(--bg); font-family: monospace;">${p.type}</span></td>
+                    <td><span class="badge" style="background: var(--bg); color: var(--primary);">${p.location}</span></td>
+                    <td>${p.description}</td>
+                </tr>
+            `).join('');
+
+            // Setup dynamic inputs for playground tester
+            const inputsDiv = document.getElementById('dynamicInputs');
+            inputsDiv.innerHTML = '';
+            params.forEach(p => {
+                if (p.name !== 'x-api-key') {
+                    inputsDiv.innerHTML += `
+                        <div class="form-group" style="margin-bottom: 0.5rem;">
+                            <label style="font-size: 0.8rem; text-transform: capitalize;">${p.name} (${p.location})</label>
+                            <input type="text" class="form-control pg-input" data-name="${p.name}" data-loc="${p.location}" placeholder="Enter ${p.name}" style="padding: 0.5rem; font-size: 0.85rem;">
+                        </div>
+                    `;
+                }
+            });
+
+            // Bind input changes to refresh snippets dynamically
+            document.querySelectorAll('.pg-input').forEach(input => {
+                input.addEventListener('input', updateCodeSnippet);
+            });
+
+            updateCodeSnippet();
+            loadRequestHistory();
+            renderEndpoints();
+        }
+
+        async function loadRequestHistory() {
+            const token = localStorage.getItem('token');
+            const placeholder = document.getElementById('historyPlaceholder');
+            const table = document.getElementById('historyTable');
+
+            if (!token) {
+                placeholder.innerHTML = 'Log in to view your request history logs for this path.';
+                table.style.display = 'none';
+                return;
+            }
+
+            try {
+                const res = await api.request(`/api/user/history?path=${encodeURIComponent(selectedEndpoint.path)}`);
+                if (res.success && res.data.length > 0) {
+                    placeholder.innerHTML = '';
+                    table.style.display = 'table';
+                    const tbody = table.querySelector('tbody');
+                    tbody.innerHTML = res.data.map(l => {
+                        const badgeClass = l.statusCode < 300 ? 'badge-success' : 'badge-danger';
+                        return `
+                            <tr>
+                                <td>${new Date(l.createdAt).toLocaleTimeString()}</td>
+                                <td><code>${l.ip}</code></td>
+                                <td><span class="badge ${badgeClass}">${l.statusCode}</span></td>
+                                <td>${l.duration}ms</td>
+                            </tr>
+                        `;
+                    }).join('');
+                } else {
+                    placeholder.innerHTML = 'No recent request logs recorded for this endpoint.';
+                    table.style.display = 'none';
+                }
+            } catch (err) {
+                placeholder.innerHTML = 'Failed to load request history.';
+                table.style.display = 'none';
+            }
+        }
+
+        function switchSnippetTab(tab) {
+            selectedSnippetTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                if (btn.getAttribute('onclick').includes(`'${tab}'`)) btn.classList.add('active');
+                else btn.classList.remove('active');
+            });
+            updateCodeSnippet();
+        }
+
+        function getParamsState() {
+            const key = document.getElementById('manualApiKey').value;
+            const inputs = Array.from(document.querySelectorAll('.pg-input')).map(inp => ({
+                name: inp.getAttribute('data-name'),
+                val: inp.value,
+                loc: inp.getAttribute('data-loc')
+            }));
+
+            return { apiKey: key, inputs };
+        }
+
+        function updateCodeSnippet() {
+            if (!selectedEndpoint) return;
+            const { apiKey, inputs } = getParamsState();
+            const host = window.location.origin;
+            const url = `${host}${selectedEndpoint.path}`;
+
+            const headers = {};
+            if (apiKey) headers['x-api-key'] = apiKey;
+
+            const queryParams = new URLSearchParams();
+            const bodyParams = {};
+
+            inputs.forEach(inp => {
+                if (inp.val) {
+                    if (inp.loc === 'query') queryParams.append(inp.name, inp.val);
+                    else if (inp.loc === 'body') bodyParams[inp.name] = inp.val;
+                }
+            });
+
+            const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
+            const fullUrl = `${url}${queryString}`;
+
+            let snippet = '';
+
+            if (selectedSnippetTab === 'curl') {
+                snippet = `curl -X ${selectedEndpoint.method} "${fullUrl}"`;
+                Object.keys(headers).forEach(h => {
+                    snippet += ` \\\n  -H "${h}: ${headers[h]}"`;
+                });
+                if (Object.keys(bodyParams).length > 0) {
+                    snippet += ` \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify(bodyParams)}'`;
+                }
+            } else if (selectedSnippetTab === 'js') {
+                snippet = `fetch("${fullUrl}", {\n  method: "${selectedEndpoint.method}",\n  headers: {\n`;
+                snippet += `    "Content-Type": "application/json",\n`;
+                Object.keys(headers).forEach(h => {
+                    snippet += `    "${h}": "${headers[h]}",\n`;
+                });
+                snippet += `  }`;
+                if (Object.keys(bodyParams).length > 0) {
+                    snippet += `,\n  body: JSON.stringify(${JSON.stringify(bodyParams, null, 4).replace(/\n/g, '\n  ')})`;
+                }
+                snippet += `\n})\n.then(res => res.json())\n.then(console.log);`;
+            } else if (selectedSnippetTab === 'python') {
+                snippet = `import requests\n\nurl = "${fullUrl}"\n`;
+                if (Object.keys(headers).length > 0) {
+                    snippet += `headers = {\n`;
+                    Object.keys(headers).forEach(h => {
+                        snippet += `    "${h}": "${headers[h]}",\n`;
+                    });
+                    snippet += `}\n`;
+                } else {
+                    snippet += `headers = {}\n`;
+                }
+                if (Object.keys(bodyParams).length > 0) {
+                    snippet += `payload = ${JSON.stringify(bodyParams, null, 4)}\n`;
+                    snippet += `response = requests.${selectedEndpoint.method.toLowerCase()}(url, json=payload, headers=headers)\n`;
+                } else {
+                    snippet += `response = requests.${selectedEndpoint.method.toLowerCase()}(url, headers=headers)\n`;
+                }
+                snippet += `print(response.json())`;
+            }
+
+            document.getElementById('codeSnippet').innerText = snippet;
+        }
+
+        async function sendTestRequest() {
+            if (!selectedEndpoint) return;
+            const sendBtn = document.getElementById('sendBtn');
+            sendBtn.disabled = true;
+            sendBtn.innerText = 'Sending...';
+
+            const { apiKey, inputs } = getParamsState();
+            const headers = { 'Content-Type': 'application/json' };
+            if (apiKey) headers['x-api-key'] = apiKey;
+
+            const queryParams = new URLSearchParams();
+            const bodyParams = {};
+
+            inputs.forEach(inp => {
+                if (inp.val) {
+                    if (inp.loc === 'query') queryParams.append(inp.name, inp.val);
+                    else if (inp.loc === 'body') bodyParams[inp.name] = inp.val;
+                }
+            });
+
+            const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
+            const fullUrl = `${selectedEndpoint.path}${queryString}`;
+
+            const start = Date.now();
+            try {
+                const response = await fetch(fullUrl, {
+                    method: selectedEndpoint.method,
+                    headers,
+                    ...(selectedEndpoint.method !== 'GET' && { body: JSON.stringify(bodyParams) })
+                });
+
+                const duration = Date.now() - start;
+                const data = await response.json();
+
+                document.getElementById('resStatus').innerText = response.status;
+                document.getElementById('resStatus').className = `badge ${response.status < 300 ? 'badge-success' : 'badge-danger'}`;
+                document.getElementById('resLatency').innerText = `${duration}ms`;
+                document.getElementById('resBody').innerText = JSON.stringify(data, null, 2);
+
+                // Reload history logs to capture the logged test request
+                loadRequestHistory();
+            } catch (err) {
+                document.getElementById('resStatus').innerText = 'Error';
+                document.getElementById('resStatus').className = 'badge badge-danger';
+                document.getElementById('resLatency').innerText = '-';
+                document.getElementById('resBody').innerText = JSON.stringify({ error: err.message }, null, 2);
+            } finally {
+                sendBtn.disabled = false;
+                sendBtn.innerText = 'Send Request';
+            }
+        }
+
+        function copyCode() {
+            const text = document.getElementById('codeSnippet').innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Code snippet copied to clipboard!');
+            });
+        }
+
+        // Live instant searching
+        document.getElementById('searchBar').addEventListener('input', renderEndpoints);
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadDocsData();
+        });
+    </script>
+</body>
+</html>

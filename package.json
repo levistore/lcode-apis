@@ -1,32 +1,34 @@
 {
-  "name": "simplified-api",
+  "name": "lcode-apis",
   "version": "1.0.0",
-  "description": "Minimalist plugin-based REST API framework. Add files to create endpoints instantly. Pure JSON responses, no UI components.",
+  "description": "Lcode Apis Provider Platform",
   "main": "index.js",
   "type": "commonjs",
   "scripts": {
-    "start": "node index.js"
+    "start": "prisma db push && node index.js",
+    "dev": "nodemon index.js",
+    "build": "prisma generate",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:push": "prisma db push",
+    "prisma:studio": "prisma studio"
   },
-  "keywords": [
-    "api",
-    "rest",
-    "framework",
-    "json",
-    "plugin",
-    "minimalist"
-  ],
-  "author": "rynxzyy",
+  "author": "Lcode",
   "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/rynxzyy/Simplified-Api"
-  },
   "dependencies": {
+    "@prisma/client": "^5.12.1",
     "axios": "^1.6.8",
-    "multer": "latest",
+    "bcrypt": "^5.1.1",
     "chalk": "^4.1.2",
-    "cheerio": "^1.0.0",
+    "cors": "^2.8.5",
     "express": "^4.19.2",
-    "yt-search": "^2.12.1"
+    "express-rate-limit": "^7.2.0",
+    "helmet": "^7.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.0",
+    "prisma": "^5.12.1"
   }
 }

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Lcode Apis</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header>
+        <a href="/" style="text-decoration: none;"><h1>Lcode Apis</h1></a>
+        <nav>
+            <a href="/">Home</a>
+            <a href="/docs">Docs</a>
+            <a href="/register" class="btn">Register</a>
+        </nav>
+    </header>
+
+    <main>
+        <div class="form-container">
+            <h2 style="margin-bottom: 2rem; text-align: center;">Login to your account</h2>
+            
+            <div id="alertBox" class="alert alert-error"></div>
+
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" class="form-control" required>
+                </div>
+                <button type="submit" class="btn" style="width: 100%; margin-top: 1rem;">Login</button>
+            </form>
+            <div style="text-align: center; margin-top: 1.5rem;">
+                <p style="color: var(--text-muted);">Don't have an account? <a href="/register" style="color: var(--primary);">Register</a></p>
+            </div>
+        </div>
+    </main>
+
+    <script src="/js/main.js"></script>
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const alertBox = document.getElementById('alertBox');
+            
+            alertBox.classList.remove('show');
+
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    localStorage.setItem('token', data.data.accessToken);
+                    window.location.href = '/dashboard';
+                } else {
+                    alertBox.innerText = data.message || 'Login failed';
+                    alertBox.classList.add('show');
+                }
+            } catch (error) {
+                alertBox.innerText = 'Network error occurred';
+                alertBox.classList.add('show');
+            }
+        });
+    </script>
+</body>
+</html>

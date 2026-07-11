@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Lcode Apis</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header>
+        <a href="/" style="text-decoration: none;"><h1>Lcode Apis</h1></a>
+        <nav>
+            <a href="/">Home</a>
+            <a href="/docs">Docs</a>
+            <a href="/admin" id="adminConsoleLink" style="display: none; color: var(--primary);">Admin Console</a>
+            <a href="/superadmin" id="superAdminConsoleLink" style="display: none; color: var(--primary);">Super Admin Console</a>
+            <a href="#" id="logoutBtn" class="auth-only">Logout</a>
+        </nav>
+    </header>
+
+    <main>
+        <div class="dashboard-header">
+            <div>
+                <h2>Welcome, <span id="username">-</span></h2>
+                <p style="color: var(--text-muted);" id="userEmail">-</p>
+                <span class="badge badge-success" id="userRole" style="margin-top: 0.5rem; display: inline-block;">-</span>
+            </div>
+            <div>
+                <button class="btn" id="generateKeyBtn">Generate New API Key</button>
+            </div>
+        </div>
+        
+        <div class="stats-grid" style="margin-bottom: 2rem;">
+            <div class="stat-card">
+                <h3>Your API Keys</h3>
+                <div class="value" id="totalKeys">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>Total Requests Made</h3>
+                <div class="value" id="totalRequests">0</div>
+            </div>
+        </div>
+
+        <div style="background: var(--card); padding: 1.5rem; border-radius: 0.5rem; border: 1px solid var(--border);">
+            <h3 style="margin-bottom: 1rem;">API Keys</h3>
+            <div style="overflow-x: auto;">
+                <table id="keysTable">
+                    <thead>
+                        <tr>
+                            <th>Key</th>
+                            <th>Status</th>
+                            <th>Requests</th>
+                            <th>Created</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Rows will be injected via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script src="/js/main.js"></script>
+    <script>
+        const loadDashboard = async () => {
+            try {
+                const [meRes, statsRes, keysRes] = await Promise.all([
+                    api.request('/api/auth/me'),
+                    api.request('/api/user/stats'),
+                    api.request('/api/keys')
+                ]);
+
+                if (meRes.success) {
+                    document.getElementById('username').innerText = meRes.data.username;
+                    document.getElementById('userEmail').innerText = meRes.data.email;
+                    document.getElementById('userRole').innerText = meRes.data.role;
+                    
+                    if (meRes.data.role === 'Admin') {
+                        document.getElementById('adminConsoleLink').style.display = 'inline-block';
+                    } else if (meRes.data.role === 'Super Admin') {
+                        document.getElementById('superAdminConsoleLink').style.display = 'inline-block';
+                    }
+                }
+
+                if (statsRes.success) {
+                    document.getElementById('totalKeys').innerText = statsRes.data.totalKeys;
+                    document.getElementById('totalRequests').innerText = statsRes.data.totalRequest;
+                }
+
+                if (keysRes.success) {
+                    const tbody = document.querySelector('#keysTable tbody');
+                    tbody.innerHTML = '';
+                    keysRes.data.forEach(key => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td><code style="background: var(--bg); padding: 0.25rem 0.5rem; border-radius: 0.25rem;">${key.key}</code></td>
+                            <td><span class="badge ${key.isActive ? 'badge-success' : 'badge-danger'}">${key.isActive ? 'Active' : 'Disabled'}</span></td>
+                            <td>${key.requests}</td>
+                            <td>${new Date(key.createdAt).toLocaleDateString()}</td>
+                            <td>
+                                <button class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;" onclick="toggleKey('${key.id}', ${!key.isActive})">${key.isActive ? 'Disable' : 'Enable'}</button>
+                                <button class="btn btn-danger" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;" onclick="deleteKey('${key.id}')">Delete</button>
+                            </td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                }
+            } catch (error) {
+                console.error(error);
+            }
+        };
+
+        document.getElementById('generateKeyBtn').addEventListener('click', async () => {
+            try {
+                await api.request('/api/keys', { method: 'POST' });
+                loadDashboard();
+            } catch (error) {
+                alert('Failed to generate key');
+            }
+        });
+
+        window.toggleKey = async (id, isActive) => {
+            try {
+                await api.request(`/api/keys/${id}/toggle`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ isActive })
+                });
+                loadDashboard();
+            } catch (error) {
+                alert('Failed to toggle key status');
+            }
+        };
+
+        window.deleteKey = async (id) => {
+            if (confirm('Are you sure you want to delete this API Key?')) {
+                try {
+                    await api.request(`/api/keys/${id}`, { method: 'DELETE' });
+                    loadDashboard();
+                } catch (error) {
+                    alert('Failed to delete key');
+                }
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', loadDashboard);
+    </script>
+</body>
+</html>

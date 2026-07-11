@@ -1,0 +1,83 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String       @id @default(uuid())
+  username     String       @unique
+  email        String       @unique
+  password     String
+  roleId       String
+  role         Role         @relation(fields: [roleId], references: [id])
+  apiKeys      ApiKey[]
+  requestLogs  RequestLog[]
+  refreshToken String?      @db.Text
+  isSuspended  Boolean      @default(false)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+model Role {
+  id        String   @id @default(uuid())
+  name      String   @unique // e.g., "User", "Admin", "Super Admin"
+  users     User[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ApiKey {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  isActive  Boolean  @default(true)
+  requests  Int      @default(0) // Tracks total requests made with this key
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Setting {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     String   @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Category {
+  id        String     @id @default(uuid())
+  name      String     @unique
+  endpoints Endpoint[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model Endpoint {
+  id         String   @id @default(uuid())
+  name       String
+  path       String   @unique
+  method     String   // e.g., "GET", "POST", "PUT", "DELETE"
+  isActive   Boolean  @default(true)
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model RequestLog {
+  id         String   @id @default(uuid())
+  ip         String
+  method     String
+  path       String
+  statusCode Int
+  duration   Int      // in ms
+  apiKey     String?
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt  DateTime @default(now())
+}

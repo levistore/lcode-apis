@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Admin Dashboard - Lcode Apis</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .admin-container {
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            min-height: calc(100vh - 70px);
+        }
+        .sidebar {
+            background: var(--card);
+            border-right: 1px solid var(--border);
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .sidebar-btn {
+            background: transparent;
+            color: var(--text-muted);
+            border: none;
+            padding: 0.75rem 1rem;
+            text-align: left;
+            border-radius: 0.375rem;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .sidebar-btn:hover, .sidebar-btn.active {
+            background: var(--bg);
+            color: var(--primary);
+        }
+        .content-area {
+            padding: 2rem;
+            overflow-y: auto;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            align-items: center;
+            justify-content: center;
+        }
+        .modal.show {
+            display: flex;
+        }
+        .modal-content {
+            background: var(--card);
+            border: 1px solid var(--border);
+            padding: 2rem;
+            border-radius: 0.5rem;
+            width: 100%;
+            max-width: 500px;
+        }
+        .form-row {
+            display: flex;
+            gap: 1rem;
+        }
+        .form-row .form-group {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="/" style="text-decoration: none;"><h1>Lcode Apis <span style="font-size: 0.9rem; color: var(--text-muted); font-weight: normal;">(Super Admin Console)</span></h1></a>
+        <nav>
+            <a href="/docs">Docs</a>
+            <a href="/dashboard">User Dashboard</a>
+            <a href="#" id="logoutBtn">Logout</a>
+        </nav>
+    </header>
+
+    <div class="admin-container">
+        <aside class="sidebar">
+            <button class="sidebar-btn active" onclick="switchTab('stats')">Statistics</button>
+            <button class="sidebar-btn" onclick="switchTab('users')">Users & Roles</button>
+            <button class="sidebar-btn" onclick="switchTab('categories')">Categories</button>
+            <button class="sidebar-btn" onclick="switchTab('endpoints')">Endpoints</button>
+            <button class="sidebar-btn" onclick="switchTab('keys')">API Keys</button>
+            <button class="sidebar-btn" onclick="switchTab('logs')">Request Logs</button>
+        </aside>
+
+        <main class="content-area">
+            <!-- STATISTICS TAB -->
+            <section id="stats" class="tab-content active">
+                <h2 style="margin-bottom: 1.5rem;">System Statistics</h2>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h3>Total Users</h3>
+                        <div class="value" id="statUsers">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Suspended Users</h3>
+                        <div class="value" id="statSuspended" style="color: var(--danger);">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Total API Keys</h3>
+                        <div class="value" id="statKeys">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Total Request Logs</h3>
+                        <div class="value" id="statLogs">0</div>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 2.5rem;">
+                    <div style="background: var(--card); padding: 1.5rem; border-radius: 0.5rem; border: 1px solid var(--border);">
+                        <h3 style="margin-bottom: 1rem; color: var(--primary);">Popular Endpoints</h3>
+                        <table id="popularEndpointsTable">
+                            <thead>
+                                <tr>
+                                    <th>Method</th>
+                                    <th>Path</th>
+                                    <th>Hits</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <div style="background: var(--card); padding: 1.5rem; border-radius: 0.5rem; border: 1px solid var(--border);">
+                        <h3 style="margin-bottom: 1rem; color: var(--primary);">Traffic Status Codes</h3>
+                        <table id="statusCodesTable">
+                            <thead>
+                                <tr>
+                                    <th>Status Code</th>
+                                    <th>Hits</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- USERS TAB (WITH ROLE MODIFICATION FOR SUPER ADMIN) -->
+            <section id="users" class="tab-content">
+                <h2 style="margin-bottom: 1.5rem;">Manage Users & Roles</h2>
+                <div style="background: var(--card); border-radius: 0.5rem; border: 1px solid var(--border); overflow-x: auto;">
+                    <table id="usersTable">
+                        <thead>
+                            <tr>
+                                <th>Username</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Keys</th>
+                                <th>Suspended</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- CATEGORIES TAB -->
+            <section id="categories" class="tab-content">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h2>Manage Categories</h2>
+                    <button class="btn" onclick="openCategoryModal()">Add Category</button>
+                </div>
+                <div style="background: var(--card); border-radius: 0.5rem; border: 1px solid var(--border); overflow-x: auto;">
+                    <table id="categoriesTable">
+                        <thead>
+                            <tr>
+                                <th>Category Name</th>
+                                <th>Endpoints Count</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- ENDPOINTS TAB -->
+            <section id="endpoints" class="tab-content">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h2>Manage Endpoints</h2>
+                    <button class="btn" onclick="openEndpointModal()">Add Endpoint</button>
+                </div>
+                <div style="background: var(--card); border-radius: 0.5rem; border: 1px solid var(--border); overflow-x: auto;">
+                    <table id="endpointsTable">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Method</th>
+                                <th>Path</th>
+                                <th>Category</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- API KEYS TAB -->
+            <section id="keys" class="tab-content">
+                <h2 style="margin-bottom: 1.5rem;">Manage All API Keys</h2>
+                <div style="background: var(--card); border-radius: 0.5rem; border: 1px solid var(--border); overflow-x: auto;">
+                    <table id="adminKeysTable">
+                        <thead>
+                            <tr>
+                                <th>Key</th>
+                                <th>Owner</th>
+                                <th>Hits</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- REQUEST LOGS TAB -->
+            <section id="logs" class="tab-content">
+                <h2 style="margin-bottom: 1.5rem;">System Request Logs</h2>
+                <div style="background: var(--card); border-radius: 0.5rem; border: 1px solid var(--border); overflow-x: auto;">
+                    <table id="logsTable">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>IP Address</th>
+                                <th>Method</th>
+                                <th>Path</th>
+                                <th>Status</th>
+                                <th>Duration</th>
+                                <th>API Key</th>
+                                <th>User</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- CATEGORY MODAL -->
+    <div id="categoryModal" class="modal">
+        <div class="modal-content">
+            <h3 id="categoryModalTitle" style="margin-bottom: 1.5rem;">Add Category</h3>
+            <form id="categoryForm">
+                <input type="hidden" id="categoryId">
+                <div class="form-group">
+                    <label for="categoryName">Category Name</label>
+                    <input type="text" id="categoryName" class="form-control" required>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.5rem;">
+                    <button type="button" class="btn btn-danger" onclick="closeModal('categoryModal')">Cancel</button>
+                    <button type="submit" class="btn">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ENDPOINT MODAL -->
+    <div id="endpointModal" class="modal">
+        <div class="modal-content">
+            <h3 id="endpointModalTitle" style="margin-bottom: 1.5rem;">Add Endpoint</h3>
+            <form id="endpointForm">
+                <input type="hidden" id="endpointId">
+                <div class="form-group">
+                    <label for="endpointName">Endpoint Name</label>
+                    <input type="text" id="endpointName" class="form-control" required placeholder="e.g. YouTube Search">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="endpointMethod">Method</label>
+                        <select id="endpointMethod" class="form-control" required>
+                            <option value="GET">GET</option>
+                            <option value="POST">POST</option>
+                            <option value="PUT">PUT</option>
+                            <option value="DELETE">DELETE</option>
+                            <option value="PATCH">PATCH</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="endpointCategory">Category</label>
+                        <select id="endpointCategory" class="form-control" required></select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="endpointPath">Endpoint Path (must start with /)</label>
+                    <input type="text" id="endpointPath" class="form-control" required placeholder="e.g. /api/youtube">
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.5rem;">
+                    <button type="button" class="btn btn-danger" onclick="closeModal('endpointModal')">Cancel</button>
+                    <button type="submit" class="btn">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/main.js"></script>
+    <script>
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.sidebar-btn').forEach(btn => btn.classList.remove('active'));
+
+            document.getElementById(tabId).classList.add('active');
+            const clickedBtn = Array.from(document.querySelectorAll('.sidebar-btn'))
+                .find(btn => btn.textContent.toLowerCase().includes(tabId === 'keys' ? 'api keys' : tabId));
+            if (clickedBtn) clickedBtn.classList.add('active');
+
+            // Load tab specific data
+            if (tabId === 'stats') loadStats();
+            else if (tabId === 'users') loadUsers();
+            else if (tabId === 'categories') loadCategories();
+            else if (tabId === 'endpoints') loadEndpoints();
+            else if (tabId === 'keys') loadKeys();
+            else if (tabId === 'logs') loadLogs();
+        }
+
+        // --- STATS TAB ---
+        async function loadStats() {
+            try {
+                const res = await api.request('/api/admin/stats');
+                if (res.success) {
+                    document.getElementById('statUsers').innerText = res.data.totalUsers;
+                    document.getElementById('statSuspended').innerText = res.data.suspendedUsers;
+                    document.getElementById('statKeys').innerText = res.data.totalApiKeys;
+                    document.getElementById('statLogs').innerText = res.data.totalRequestLogs;
+
+                    const popularTbody = document.querySelector('#popularEndpointsTable tbody');
+                    popularTbody.innerHTML = res.data.popularEndpoints.map(e => `
+                        <tr>
+                            <td><span class="badge badge-success">${e.method}</span></td>
+                            <td><code>${e.path}</code></td>
+                            <td>${e.count}</td>
+                        </tr>
+                    `).join('');
+
+                    const statusTbody = document.querySelector('#statusCodesTable tbody');
+                    statusTbody.innerHTML = res.data.statusCodes.map(s => {
+                        const badgeClass = s.statusCode < 300 ? 'badge-success' : 'badge-danger';
+                        return `
+                            <tr>
+                                <td><span class="badge ${badgeClass}">${s.statusCode}</span></td>
+                                <td>${s.count}</td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+            } catch (err) { alert('Failed to load stats: ' + err.message); }
+        }
+
+        // --- USERS TAB ---
+        async function loadUsers() {
+            try {
+                const res = await api.request('/api/admin/users');
+                if (res.success) {
+                    const tbody = document.querySelector('#usersTable tbody');
+                    tbody.innerHTML = res.data.map(u => `
+                        <tr>
+                            <td>${u.username}</td>
+                            <td>${u.email}</td>
+                            <td>
+                                <select class="form-control" style="width: auto; padding: 0.25rem; font-size: 0.85rem;" onchange="changeUserRole('${u.id}', this.value)">
+                                    <option value="User" ${u.role.name === 'User' ? 'selected' : ''}>User</option>
+                                    <option value="Admin" ${u.role.name === 'Admin' ? 'selected' : ''}>Admin</option>
+                                    <option value="Super Admin" ${u.role.name === 'Super Admin' ? 'selected' : ''}>Super Admin</option>
+                                </select>
+                            </td>
+                            <td>${u._count.apiKeys}</td>
+                            <td><span class="badge ${u.isSuspended ? 'badge-danger' : 'badge-success'}">${u.isSuspended ? 'Suspended' : 'Active'}</span></td>
+                            <td>
+                                <button class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;" onclick="toggleUserSuspend('${u.id}', ${!u.isSuspended})">${u.isSuspended ? 'Unsuspend' : 'Suspend'}</button>
+                                <button class="btn btn-danger" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;" onclick="deleteUser('${u.id}')">Delete</button>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+            } catch (err) { alert('Failed to load users: ' + err.message); }
+        }
+
+        async function changeUserRole(id, roleName) {
+            try {
+                await api.request(`/api/admin/users/${id}/role`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ roleName })
+                });
+                loadUsers();
+            } catch (err) { alert(err.message); }
+        }
+
+        async function toggleUserSuspend(id, isSuspended) {
+            try {
+                await api.request(`/api/admin/users/${id}/suspend`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ isSuspended })
+                });
+                loadUsers();
+            } catch (err) { alert(err.message); }
+        }
+
+        async function deleteUser(id) {
+            if (confirm('Are you sure you want to delete this user? All their keys and logs will be removed.')) {
+                try {
+                    await api.request(`/api/admin/users/${id}`, { method: 'DELETE' });
+                    loadUsers();
+                } catch (err) { alert(err.message); }
+            }
+        }
+
+        // --- CATEGORIES TAB ---
+        async function loadCategories() {
+            try {
+                const res = await api.request('/api/categories');
+                if (res.success) {
+                    const tbody = document.querySelector('#categoriesTable tbody');
+                    tbody.innerHTML = res.data.map(c => `
+                        <tr>
+                            <td>${c.name}</td>
+                            <td>${c.endpoints ? c.endpoints.length : 0}</td>
+                            <td>
+                                <button class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;" onclick="openCategoryModal('${c.id}', '${c.name}')">Edit</button>
+                                <button class="btn btn-danger" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;" onclick="deleteCategory('${c.id}')">Delete</button>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+            } catch (err) { alert('Failed to load categories: ' + err.message); }
+        }
+
+        function openCategoryModal(id = '', name = '') {
+            document.getElementById('categoryId').value = id;
+            document.getElementById('categoryName').value = name;
+            document.getElementById('categoryModalTitle').innerText = id ? 'Edit Category' : 'Add Category';
+            document.getElementById('categoryModal').classList.add('show');
+        }
+
+        document.getElementById('categoryForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('categoryId').value;
+            const name = document.getElementById('categoryName').value;
+            try {
+                if (id) {
+                    await api.request(`/api/categories/${id}`, {
+                        method: 'PUT',
+                        body: JSON.stringify({ name })
+                    });
+                } else {
+                    await api.request('/api/categories', {
+                        method: 'POST',
+                        body: JSON.stringify({ name })
+                    });
+                }
+                closeModal('categoryModal');
+                loadCategories();
+            } catch (err) { alert(err.message); }
+        });
+
+        async function deleteCategory(id) {
+            if (confirm('Delete this category? All endpoints inside it will be deleted.')) {
+                try {
+                    await api.request(`/api/categories/${id}`, { method: 'DELETE' });
+                    loadCategories();
+                } catch (err) { alert(err.message); }
+            }
+        }
+
+        // --- ENDPOINTS TAB ---
+        async function loadEndpoints() {
+            try {
+                const res = await api.request('/api/endpoints');
+                if (res.success) {
+                    const tbody = document.querySelector('#endpointsTable tbody');
+                    tbody.innerHTML = res.data.map(e => `
+                        <tr>
+                            <td>${e.name}</td>
+                            <td><span class="badge badge-success">${e.method}</span></td>
+                            <td><code>${e.path}</code></td>
+                            <td>${e.category.name}</td>
+                            <td><span class="badge ${e.isActive ? 'badge-success' : 'badge-danger'}">${e.isActive ? 'Enabled' : 'Disabled'}</span></td>
+                            <td>
+                                <button class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;" onclick="toggleEndpoint('${e.id}', ${!e.isActive})">${e.isActive ? 'Disable' : 'Enable'}</button>
+                                <button class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;" onclick="openEndpointModal('${e.id}', '${e.name}', '${e.method}', '${e.categoryId}', '${e.path}')">Edit</button>
+                                <button class="btn btn-danger" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;" onclick="deleteEndpoint('${e.id}')">Delete</button>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+            } catch (err) { alert('Failed to load endpoints: ' + err.message); }
+        }
+
+        async function toggleEndpoint(id, isActive) {
+            try {
+                await api.request(`/api/endpoints/${id}/toggle`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ isActive })
+                });
+                loadEndpoints();
+            } catch (err) { alert(err.message); }
+        }
+
+        async function openEndpointModal(id = '', name = '', method = 'GET', categoryId = '', path = '') {
+            document.getElementById('endpointId').value = id;
+            document.getElementById('endpointName').value = name;
+            document.getElementById('endpointMethod').value = method;
+            document.getElementById('endpointPath').value = path;
+            document.getElementById('endpointModalTitle').innerText = id ? 'Edit Endpoint' : 'Add Endpoint';
+
+            // Load categories dropdown
+            const res = await api.request('/api/categories');
+            if (res.success) {
+                const select = document.getElementById('endpointCategory');
+                select.innerHTML = res.data.map(c => `<option value="${c.id}" ${c.id === categoryId ? 'selected' : ''}>${c.name}</option>`).join('');
+            }
+
+            document.getElementById('endpointModal').classList.add('show');
+        }
+
+        document.getElementById('endpointForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('endpointId').value;
+            const name = document.getElementById('endpointName').value;
+            const method = document.getElementById('endpointMethod').value;
+            const categoryId = document.getElementById('endpointCategory').value;
+            const path = document.getElementById('endpointPath').value;
+
+            try {
+                if (id) {
+                    await api.request(`/api/endpoints/${id}`, {
+                        method: 'PUT',
+                        body: JSON.stringify({ name, method, categoryId, path })
+                    });
+                } else {
+                    await api.request('/api/endpoints', {
+                        method: 'POST',
+                        body: JSON.stringify({ name, method, categoryId, path })
+                    });
+                }
+                closeModal('endpointModal');
+                loadEndpoints();
+            } catch (err) { alert(err.message); }
+        });
+
+        async function deleteEndpoint(id) {
+            if (confirm('Delete this endpoint?')) {
+                try {
+                    await api.request(`/api/endpoints/${id}`, { method: 'DELETE' });
+                    loadEndpoints();
+                } catch (err) { alert(err.message); }
+            }
+        }
+
+        // --- API KEYS TAB ---
+        async function loadKeys() {
+            try {
+                const res = await api.request('/api/admin/keys');
+                if (res.success) {
+                    const tbody = document.querySelector('#adminKeysTable tbody');
+                    tbody.innerHTML = res.data.map(k => `
+                        <tr>
+                            <td><code>${k.key}</code></td>
+                            <td>${k.user.username} (${k.user.email})</td>
+                            <td>${k.requests}</td>
+                            <td><span class="badge ${k.isActive ? 'badge-success' : 'badge-danger'}">${k.isActive ? 'Active' : 'Disabled'}</span></td>
+                            <td>
+                                <button class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;" onclick="toggleApiKey('${k.id}', ${!k.isActive})">${k.isActive ? 'Disable' : 'Enable'}</button>
+                                <button class="btn btn-danger" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;" onclick="deleteApiKey('${k.id}')">Delete</button>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+            } catch (err) { alert('Failed to load keys: ' + err.message); }
+        }
+
+        async function toggleApiKey(id, isActive) {
+            try {
+                await api.request(`/api/admin/keys/${id}/toggle`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ isActive })
+                });
+                loadKeys();
+            } catch (err) { alert(err.message); }
+        }
+
+        async function deleteApiKey(id) {
+            if (confirm('Delete this API Key? Client requests using this key will immediately fail.')) {
+                try {
+                    await api.request(`/api/admin/keys/${id}`, { method: 'DELETE' });
+                    loadKeys();
+                } catch (err) { alert(err.message); }
+            }
+        }
+
+        // --- LOGS TAB ---
+        async function loadLogs() {
+            try {
+                const res = await api.request('/api/admin/logs');
+                if (res.success) {
+                    const tbody = document.querySelector('#logsTable tbody');
+                    tbody.innerHTML = res.data.logs.map(l => {
+                        const badgeClass = l.statusCode < 300 ? 'badge-success' : 'badge-danger';
+                        const userText = l.user ? l.user.username : 'Guest';
+                        const keyText = l.apiKey ? `<code>${l.apiKey}</code>` : '-';
+                        return `
+                            <tr>
+                                <td style="font-size: 0.8rem; color: var(--text-muted);">${new Date(l.createdAt).toLocaleTimeString()}</td>
+                                <td style="font-size: 0.85rem;"><code>${l.ip}</code></td>
+                                <td><span class="badge badge-success">${l.method}</span></td>
+                                <td style="font-size: 0.85rem;"><code>${l.path}</code></td>
+                                <td><span class="badge ${badgeClass}">${l.statusCode}</span></td>
+                                <td>${l.duration}ms</td>
+                                <td>${keyText}</td>
+                                <td>${userText}</td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+            } catch (err) { alert('Failed to load logs: ' + err.message); }
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('show');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadStats();
+        });
+    </script>
+</body>
+</html>

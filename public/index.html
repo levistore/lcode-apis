@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lcode Apis</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header>
+        <a href="/" style="text-decoration: none;"><h1>Lcode Apis</h1></a>
+        <nav>
+            <a href="/">Home</a>
+            <a href="/docs">Docs</a>
+            <a href="/login" class="guest-only">Login</a>
+            <a href="/register" class="guest-only btn">Register</a>
+            
+            <a href="/dashboard" class="auth-only" style="display: none;">Dashboard</a>
+            <a href="#" id="logoutBtn" class="auth-only" style="display: none;">Logout</a>
+        </nav>
+    </header>
+
+    <main>
+        <div class="hero">
+            <h2>Welcome to Lcode Apis</h2>
+            <p>Reliable and Scalable API Provider Platform</p>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>Status Server</h3>
+                    <div class="value" style="color: var(--success);">Online</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Total Users</h3>
+                    <div class="value" id="totalUsers">-</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Total APIs</h3>
+                    <div class="value" id="totalApis">-</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Total Requests</h3>
+                    <div class="value" id="totalRequests">-</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/js/main.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                const response = await api.request('/api/user/global-stats');
+                if (response.success) {
+                    document.getElementById('totalUsers').innerText = response.data.totalUser;
+                    document.getElementById('totalApis').innerText = response.data.totalApi;
+                    document.getElementById('totalRequests').innerText = response.data.totalRequest;
+                }
+            } catch (error) {
+                console.error('Failed to load stats', error);
+            }
+        });
+    </script>
+</body>
+</html>
